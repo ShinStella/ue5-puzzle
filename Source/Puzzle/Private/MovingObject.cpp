@@ -2,11 +2,22 @@
 
 
 #include "MovingObject.h"
+#include "SpawnArea.h"
+#include "Kismet/GameplayStatics.h"
 
 AMovingObject::AMovingObject()
 {
-	MoveSpeed = FVector(10.0f);
-	MaxRange = FVector(100.0f);
+	MinMoveSpeed = 10.0f;
+	MaxMoveSpeed = 100.0f;
+	MinMaxRange = 50.0f;
+	MaxMaxRange = 200.0f;
+	MinLifeTime = 5.0f;
+	MaxLifeTime = 50.0f;
+
+	MoveSpeed = FVector(FMath::FRandRange(MinMoveSpeed, MaxMoveSpeed));
+	MaxRange = FVector(FMath::FRandRange(MinMaxRange, MaxMaxRange));
+	LifeTime = FMath::FRandRange(MinLifeTime, MaxLifeTime);
+
 	IsForward = true;
 }
 
@@ -15,6 +26,7 @@ void AMovingObject::BeginPlay()
 	Super::BeginPlay();
 
 	StartLocation = GetActorLocation();
+	SetDestroyTimer();
 }
 
 void AMovingObject::Tick(float DeltaTime)
@@ -55,7 +67,7 @@ void AMovingObject::CheckEndPoint(FVector CurrentLocation)
 
 bool AMovingObject::CheckOutOfRange(FVector StandardLocation, FVector CurrentLocation)
 {
-	if (IsForward && 
+	if (IsForward &&
 		(StandardLocation.X <= CurrentLocation.X || StandardLocation.Y <= CurrentLocation.Y || StandardLocation.Z <= CurrentLocation.Z))
 	{
 		return true;
@@ -67,4 +79,22 @@ bool AMovingObject::CheckOutOfRange(FVector StandardLocation, FVector CurrentLoc
 	}
 
 	return false;
+}
+
+void AMovingObject::SetDestroyTimer()
+{
+	GetWorldTimerManager().SetTimer(DestroyTimer, this, &AMovingObject::OnTimerExpired, LifeTime, false);
+}
+
+void AMovingObject::OnTimerExpired()
+{
+	TArray<AActor*> Actors{};
+	UGameplayStatics::GetAllActorsWithTag(GetWorld(), FName(TEXT("SpawnArea")), Actors);
+
+	if (!Actors.IsEmpty())
+	{
+		Cast<ASpawnArea>(Actors[0])->SpawnMovingObject();
+	}
+
+	Destroy();
 }
