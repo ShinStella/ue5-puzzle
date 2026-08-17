@@ -21,6 +21,8 @@ void ASpawnArea::BeginPlay()
 {
 	Super::BeginPlay();
 	
+	BoxComp->SetBoxExtent(BoxExtent);
+
 	for (int32 i = 0; i < SpawnObjectCount; i++)
 	{
 		SpawnMovingObject();
